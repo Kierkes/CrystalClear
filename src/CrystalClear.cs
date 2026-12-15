@@ -15,7 +15,8 @@ namespace CrystalClear
 {
     public class CrystalClear
     {
-        internal static Harmony harmony;
+        #region Mod Initialization
+
         internal static string ModDir { get; private set; }
         internal static ILog Logger { get; private set; }
         internal static ModSettings Settings { get; private set; }
@@ -23,50 +24,58 @@ namespace CrystalClear
         public static void Init(string directory, string settingsJSON)
         {
             ModDir = directory;
-            Logger = HBS.Logging.Logger.GetLogger("CrystalClear", LogLevel.Debug);
 
-            Logger.Log("Startup");
-            Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), "ca.gnivler.BattleTech.CrystalClear");
             try
             {
-                Settings = JsonConvert.DeserializeObject<ModSettings>(settingsJSON);
+                Settings = JsonConvert.DeserializeObject<ModSettings>(settingsJSON) ?? new ModSettings();
+                Logger = HBS.Logging.Logger.GetLogger("CrystalClear", Settings.Debug ? LogLevel.Debug : LogLevel.Log);
+                Logger.LogDebug("Debug logging enabled");
             }
             catch (Exception ex)
             {
                 Logger.LogException(ex);
             }
+
+            Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), "ca.gnivler.BattleTech.CrystalClear");
+
+            // Patch the UI grunge and scanlines, as well as dithering effect
             int id = Shader.PropertyToID("_MainTex");
             var type = AccessTools.Inner(typeof(BTPostProcess), "Uniforms");
-            if (Settings.Grunge == "OFF")
+            if (Settings.Grunge == SettingState.OFF)
             {
-                Logger.Log("Patching UI grunge");
+                Logger.LogDebug("Patching UI grunge");
                 AccessTools.Field(type, "_GrungeTex").SetValue(null, id);
             }
-            if (Settings.Scanlines == "OFF")
+            if (Settings.Scanlines == SettingState.OFF)
             {
-                Logger.Log("Patching UI scanlines");
+                Logger.LogDebug("Patching UI scanlines");
                 AccessTools.Field(type, "_ScanlineTex").SetValue(null, id);
             }
-            if (Settings.Dithering == "OFF")
+            if (Settings.Dithering == SettingState.OFF)
             {
-                Logger.Log("Patching dithering");
+                Logger.LogDebug("Patching dithering");
                 AccessTools.Field(type, "_DitheringTex").SetValue(null, 0);
             }
         }
 
+        #endregion
+
+        #region Harmony Patches
+
         [HarmonyPatch(typeof(TurnEventNotification), "ShowTeamNotification")]
-        public class TurnEventNotification_ShowTeamNotification_Patch
+        public class TurnEventNotification_ShowTeamNotification
         {
             public static void Postfix(ref List<Graphic> ___graphicList)
             {
-                if (!(Settings.TurnBanner == "OFF"))
+                if (!(Settings.TurnBanner == SettingState.OFF))
                     return;
+                Logger.LogDebug("Patching turn banner");
                 ___graphicList.Find(x => x.name == "tt_barFill").gameObject.SetActive(false);
             }
         }
 
         [HarmonyPatch(typeof(WeatherController), "SetWeather")]
-        public static class WeatherController_SetWeather_Patch
+        public static class WeatherController_SetWeather
         {
             public static void Postfix(WeatherController __instance)
             {
@@ -74,34 +83,27 @@ namespace CrystalClear
                 {
                     if (__instance.currentWeatherVFX == null)
                         return;
+
+                    string[] disabledEffects = [];
                     var transforms = __instance.currentWeatherVFX.GetComponentsInChildren<Transform>().Where<Transform>(x => x != null).Where<Transform>(x => !string.IsNullOrEmpty(x.name));
-                    if (Settings.Rain == "OFF")
-                    {
-                        Logger.Log("Patching rain");
-                        DisableComponent("rain");
-                    }
-                    if (Settings.Pollen == "OFF")
-                    {
-                        Logger.Log("Patching pollen");
-                        DisableComponent("pollen");
-                    }
-                    if (Settings.Mist == "OFF")
-                    {
-                        Logger.Log("Patching mist");
-                        DisableComponent("mist");
-                    }
-                    if (Settings.DustStorms == "OFF")
-                    {
-                        Logger.Log("Patching dust");
+                    if (Settings.DustStorms == SettingState.OFF)
                         DisableComponent("dust");
-                    }
+                    if (Settings.Mist == SettingState.OFF)
+                        DisableComponent("mist");
+                    if (Settings.Rain == SettingState.OFF)
+                        DisableComponent("rain");
+                    if (Settings.Pollen == SettingState.OFF)
+                        DisableComponent("pollen");
 
                     void DisableComponent(string name)
                     {
-                        name = name.ToLower();
+                        disabledEffects.Append(name);
                         foreach (Component transform in transforms)
                             transform.gameObject.SetActive(false);
                     }
+
+                    if (disabledEffects.Length > 0)
+                        Logger.LogDebug($"Patching weather effects: {string.Join(", ", disabledEffects)}");
                 }
                 catch (Exception ex)
                 {
@@ -111,40 +113,42 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(BTPostProcess), "OnEnable", MethodType.Normal)]
-        public static class BTPostProcess_OnEnable_Patch
+        public static class BTPostProcess_OnEnable
         {
             public static void Postfix(ref float ___uiBloomIntensity)
             {
-                if (!(Settings.UIBloom == "OFF"))
+                if (!(Settings.UIBloom == SettingState.OFF))
                     return;
-                Logger.Log("Patching UI bloom");
+                Logger.LogDebug("Patching UI bloom");
                 ___uiBloomIntensity = 0.0f;
             }
         }
 
         [HarmonyPatch(typeof(MenuCamera), "OnEnable", MethodType.Normal)]
-        public static class MenuCamera_OnEnable_Patch
+        public static class MenuCamera_OnEnable
         {
+            [HarmonyPostfix]
             public static void Postfix(ref float ___uiBloomIntensity)
             {
-                if (!(Settings.UIBloom == "OFF"))
+                if (!(Settings.UIBloom == SettingState.OFF))
                     return;
-                Logger.Log("Patching menu bloom");
+                Logger.LogDebug("Patching menu bloom");
                 ___uiBloomIntensity = 0.0f;
             }
         }
 
         [HarmonyPatch(typeof(DitheringComponent), "active", MethodType.Getter)]
-        public static class DitheringComponent_active_Patch
+        public static class DitheringComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Dithering)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -155,16 +159,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(MotionBlurComponent), "active", MethodType.Getter)]
-        public static class MotionBlurComponent_active_Patch
+        public static class MotionBlurComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.MotionBlur)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -175,16 +180,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(GrainComponent), "active", MethodType.Getter)]
-        public static class GrainComponent_active_Patch
+        public static class GrainComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Grain)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -195,16 +201,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(VignetteComponent), "active", MethodType.Getter)]
-        public static class VignetteComponent_active_Patch
+        public static class VignetteComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Vignette)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -215,16 +222,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(BloomComponent), "active", MethodType.Getter)]
-        public static class BloomComponent_active_Patch
+        public static class BloomComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Bloom)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -235,16 +243,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(ScreenSpaceShadowsComponent), "active", MethodType.Getter)]
-        public static class ScreenSpaceShadowsComponent_active_Patch
+        public static class ScreenSpaceShadowsComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Shadows)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -255,16 +264,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(ChromaticAberrationComponent), "active", MethodType.Getter)]
-        public static class ChromaticAberrationComponent_active_Patch
+        public static class ChromaticAberrationComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.ChromaticAberration)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -275,16 +285,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(EyeAdaptationComponent), "active", MethodType.Getter)]
-        public static class EyeAdaptationComponent_active_Patch
+        public static class EyeAdaptationComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.EyeAdaptation)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -295,16 +306,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(FogComponent), "active", MethodType.Getter)]
-        public static class FogComponent_active_Patch
+        public static class FogComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Fog)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -315,16 +327,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(ColorGradingComponent), "active", MethodType.Getter)]
-        public static class ColorGradingComponent_active_Patch
+        public static class ColorGradingComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.ColorGrading)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -335,16 +348,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(AmbientOcclusionComponent), "active", MethodType.Getter)]
-        public static class AmbientOcclusionComponent_active_Patch
+        public static class AmbientOcclusionComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.AmbientOcclusion)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -355,16 +369,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(TaaComponent), "active", MethodType.Getter)]
-        public static class TaaComponent_active_Patch
+        public static class TaaComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Taa)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -375,16 +390,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(DepthOfFieldComponent), "active", MethodType.Getter)]
-        public static class DepthOfFieldComponent_active_Patch
+        public static class DepthOfFieldComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.DepthOfField)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -395,16 +411,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(FxaaComponent), "active", MethodType.Getter)]
-        public static class FxaaComponent_active_Patch
+        public static class FxaaComponent_active
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.Fxaa)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -415,16 +432,17 @@ namespace CrystalClear
         }
 
         [HarmonyPatch(typeof(PostProcessingContext), "isHdr", MethodType.Getter)]
-        public static class PostProcessingContext_isHdr_Patch
+        public static class PostProcessingContext_isHdr
         {
+            [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
                 switch (Settings.HDR)
                 {
-                    case "ON":
+                    case SettingState.ON:
                         __result = true;
                         break;
-                    case "OFF":
+                    case SettingState.OFF:
                         __result = false;
                         break;
                     default:
@@ -433,5 +451,7 @@ namespace CrystalClear
                 return false;
             }
         }
+
+        #endregion
     }
 }
