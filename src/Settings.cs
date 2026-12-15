@@ -1,11 +1,4 @@
-﻿// Decompiled with JetBrains decompiler
-// Type: CrystalClear.Settings
-// Assembly: CrystalClear, Version=2.6.0.0, Culture=neutral, PublicKeyToken=null
-// MVID: 037AC53C-3D34-411D-BD47-F30029788768
-// Assembly location: C:\Program Files (x86)\Steam\Steamapps\common\BattleTech\Mods\CrystalClear\CrystalClear.dll
-
-#nullable disable
-namespace CrystalClear;
+﻿namespace CrystalClear;
 
 public class Settings
 {
