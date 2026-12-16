@@ -1,0 +1,370 @@
+{
+  "displayName": "Crystal Clear",
+  "settingsFile": "mod.json",
+  "settingsFormat": "mod.json",
+  "jsonRootPath": "Settings",
+  "options": [
+    {
+      "key": "AmbientOcclusion",
+      "label": "Ambient Occlusion",
+      "tooltip": "Add realistic contact shadowing in crevices and where objects meet.\n<i>Recommendation: Leave at DEFAULT (enabled by default; highly recommended).</i>",
+      "section": "Lighting & Rendering",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.AmbientOcclusion"
+    },
+    {
+      "key": "Bloom",
+      "label": "Bloom",
+      "tooltip": "Create a soft glow around bright light sources and emissive surfaces.\n<i>Recommendation: Personal preference (enabled by default; can appear overblown).</i>",
+      "section": "Lighting & Rendering",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Bloom"
+    },
+    {
+      "key": "EyeAdaptation",
+      "label": "Eye Adaptation",
+      "tooltip": "Simulate how pupils adjust exposure when moving between bright and dark areas.\n<i>Recommendation: Personal preference (enabled by default).</i>",
+      "section": "Lighting & Rendering",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.EyeAdaptation"
+    },
+    {
+      "key": "HDR",
+      "label": "HDR",
+      "tooltip": "Enable High Dynamic Range rendering for wider brightness and color range.\n<i>Recommendation: Leave at DEFAULT (the renderer is designed for it).</i>",
+      "section": "Lighting & Rendering",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.HDR"
+    },
+    {
+      "key": "Shadows",
+      "label": "Shadows",
+      "tooltip": "Toggle dynamic scene shadows cast by units, terrain, and props.\n<i>Recommendation: Leave at DEFAULT (disable only if seeking maximum performance).</i>",
+      "section": "Lighting & Rendering",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Shadows"
+    },
+    {
+      "key": "Fxaa",
+      "label": "Fxaa",
+      "tooltip": "Smooth jagged edges using Fast Approximate Anti-Aliasing with minimal performance cost.\n<i>Recommendation: ON if not using TAA, or OFF if preferring sharper edges.</i>",
+      "section": "Anti-Aliasing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Fxaa"
+    },
+    {
+      "key": "Taa",
+      "label": "Taa",
+      "tooltip": "Smooth jagged edges across frames using Temporal Anti-Aliasing for high visual fidelity.\n<i>Recommendation: ON for best edge quality (may slightly soften motion).</i>",
+      "section": "Anti-Aliasing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "ON",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Taa"
+    },
+    {
+      "key": "ChromaticAberration",
+      "label": "Chromatic Aberration",
+      "tooltip": "Shift color channels near screen edges to mimic lens distortion.\n<i>Recommendation: OFF for a cleaner image (unsure if actively used).</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.ChromaticAberration"
+    },
+    {
+      "key": "ColorGrading",
+      "label": "Color Grading",
+      "tooltip": "Adjust overall color tone, contrast, and saturation across the scene.\n<i>Recommendation: Leave at DEFAULT (unsure if actively used).</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.ColorGrading"
+    },
+    {
+      "key": "DepthOfField",
+      "label": "Depth Of Field",
+      "tooltip": "Blur foreground and background objects based on distance to simulate camera focus.\n<i>Recommendation: Personal preference (OFF for maximum clarity).</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.DepthOfField"
+    },
+    {
+      "key": "Dithering",
+      "label": "Dithering",
+      "tooltip": "Add subtle noise to reduce color banding in gradients.\n<i>Recommendation: OFF for maximum clarity.</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "restart"
+    },
+    {
+      "key": "Grain",
+      "label": "Grain",
+      "tooltip": "Overlay film-style visual noise across the screen.\n<i>Recommendation: OFF for a cleaner image.</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Grain"
+    },
+    {
+      "key": "MotionBlur",
+      "label": "Motion Blur",
+      "tooltip": "Blur fast-moving objects and camera pans.\n<i>Recommendation: OFF for maximum clarity.</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.MotionBlur"
+    },
+    {
+      "key": "Vignette",
+      "label": "Vignette",
+      "tooltip": "Darken the corners and edges of the screen.\n<i>Recommendation: OFF for an unobstructed view.</i>",
+      "section": "Post-Processing",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Vignette"
+    },
+    {
+      "key": "Grunge",
+      "label": "Grunge",
+      "tooltip": "Apply a weathered, dirty texture overlay to the UI.\n<i>Recommendation: OFF for a cleaner UI.</i>",
+      "section": "UI & Combat",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "restart"
+    },
+    {
+      "key": "Scanlines",
+      "label": "Scanlines",
+      "tooltip": "Apply retro CRT-style horizontal scanlines to the UI.\n<i>Recommendation: OFF for a cleaner UI.</i>",
+      "section": "UI & Combat",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "restart"
+    },
+    {
+      "key": "TurnBanner",
+      "label": "Turn Banner",
+      "tooltip": "Display the animated turn transition banner during combat.\n<i>Recommendation: OFF to significantly speed up combat.</i>",
+      "section": "UI & Combat",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "OFF",
+      "applyMode": "live",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.TurnBanner"
+    },
+    {
+      "key": "UIBloom",
+      "label": "UI Bloom",
+      "tooltip": "Add a subtle glow to bright UI elements.\n<i>Recommendation: Personal preference (enabled by default; the UI looks dull without it).</i>",
+      "section": "UI & Combat",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.UIBloom"
+    },
+    {
+      "key": "DustStorms",
+      "label": "Dust Storms",
+      "tooltip": "Render blowing dust particles across arid environments.\n<i>Recommendation: Leave at DEFAULT (enabled by default).</i>",
+      "section": "Weather & Environment",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.DustStorms"
+    },
+    {
+      "key": "Fog",
+      "label": "Fog",
+      "tooltip": "Render atmospheric fog that softens distant terrain.\n<i>Recommendation: Leave at DEFAULT (disabled by default).</i>",
+      "section": "Weather & Environment",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Fog"
+    },
+    {
+      "key": "Mist",
+      "label": "Mist",
+      "tooltip": "Add low-lying mist effects to the environment.\n<i>Recommendation: Leave at DEFAULT (enabled by default).</i>",
+      "section": "Weather & Environment",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Mist"
+    },
+    {
+      "key": "Pollen",
+      "label": "Pollen",
+      "tooltip": "Render floating pollen particles in vegetated environments.\n<i>Recommendation: Leave at DEFAULT (enabled by default).</i>",
+      "section": "Weather & Environment",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Pollen"
+    },
+    {
+      "key": "Rain",
+      "label": "Rain",
+      "tooltip": "Render falling rain particles and wet weather atmosphere.\n<i>Recommendation: Leave at DEFAULT (enabled by default).</i>",
+      "section": "Weather & Environment",
+      "type": "enum",
+      "choices": [
+        "DEFAULT",
+        "ON",
+        "OFF"
+      ],
+      "default": "DEFAULT",
+      "applyMode": "nextLoad",
+      "reflectType": "CrystalClear.CrystalClear",
+      "reflectMember": "Settings.Rain"
+    }
+  ]
+}
