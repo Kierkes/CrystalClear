@@ -20,6 +20,7 @@ namespace CrystalClear
         internal static string ModDir { get; private set; }
         internal static ILog Logger { get; private set; }
         internal static ModSettings Settings { get; private set; }
+        private static bool _initialized = false;
 
         public static void Init(string directory, string settingsJSON)
         {
@@ -29,7 +30,7 @@ namespace CrystalClear
             {
                 Settings = JsonConvert.DeserializeObject<ModSettings>(settingsJSON) ?? new ModSettings();
                 Logger = HBS.Logging.Logger.GetLogger("CrystalClear", Settings.Debug ? LogLevel.Debug : LogLevel.Log);
-                Logger.LogDebug("Debug logging enabled");
+                Logger.LogDebug("Debug logging enabled.");
             }
             catch (Exception ex)
             {
@@ -37,176 +38,59 @@ namespace CrystalClear
             }
 
             Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), "ca.gnivler.BattleTech.CrystalClear");
+            _initialized = true;
+        }
 
-            // Patch the UI grunge and scanlines, as well as dithering effect
+        public static void FinishedLoading()
+        {
+            try
+            {
+                PatchTextureOverrides();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogException(ex);
+                _initialized = false;
+            }
+
+            if (_initialized)
+                Logger.LogDebug("Initialized successfully.");
+            else
+                Logger.LogError("Failed to initialize.");
+        }
+
+        private static void PatchTextureOverrides()
+        {
             int id = Shader.PropertyToID("_MainTex");
             var type = AccessTools.Inner(typeof(BTPostProcess), "Uniforms");
             if (Settings.Grunge == SettingState.OFF)
             {
-                Logger.LogDebug("Patching UI grunge");
+                Logger.LogDebug("Patching UI grunge...");
                 AccessTools.Field(type, "_GrungeTex").SetValue(null, id);
             }
             if (Settings.Scanlines == SettingState.OFF)
             {
-                Logger.LogDebug("Patching UI scanlines");
+                Logger.LogDebug("Patching UI scanlines...");
                 AccessTools.Field(type, "_ScanlineTex").SetValue(null, id);
             }
             if (Settings.Dithering == SettingState.OFF)
             {
-                Logger.LogDebug("Patching dithering");
+                Logger.LogDebug("Patching dithering...");
                 AccessTools.Field(type, "_DitheringTex").SetValue(null, 0);
             }
         }
 
         #endregion
 
-        #region Harmony Patches
+        #region Lighting & Rendering
 
-        [HarmonyPatch(typeof(TurnEventNotification), "ShowTeamNotification")]
-        public class TurnEventNotification_ShowTeamNotification
-        {
-            public static void Postfix(ref List<Graphic> ___graphicList)
-            {
-                if (!(Settings.TurnBanner == SettingState.OFF))
-                    return;
-                Logger.LogDebug("Patching turn banner");
-                ___graphicList.Find(x => x.name == "tt_barFill").gameObject.SetActive(false);
-            }
-        }
-
-        [HarmonyPatch(typeof(WeatherController), "SetWeather")]
-        public static class WeatherController_SetWeather
-        {
-            public static void Postfix(WeatherController __instance)
-            {
-                try
-                {
-                    if (__instance.currentWeatherVFX == null)
-                        return;
-
-                    string[] disabledEffects = [];
-                    var transforms = __instance.currentWeatherVFX.GetComponentsInChildren<Transform>().Where<Transform>(x => x != null).Where<Transform>(x => !string.IsNullOrEmpty(x.name));
-                    if (Settings.DustStorms == SettingState.OFF)
-                        DisableComponent("dust");
-                    if (Settings.Mist == SettingState.OFF)
-                        DisableComponent("mist");
-                    if (Settings.Rain == SettingState.OFF)
-                        DisableComponent("rain");
-                    if (Settings.Pollen == SettingState.OFF)
-                        DisableComponent("pollen");
-
-                    void DisableComponent(string name)
-                    {
-                        disabledEffects.Append(name);
-                        foreach (Component transform in transforms)
-                            transform.gameObject.SetActive(false);
-                    }
-
-                    if (disabledEffects.Length > 0)
-                        Logger.LogDebug($"Patching weather effects: {string.Join(", ", disabledEffects)}");
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogException(ex);
-                }
-            }
-        }
-
-        [HarmonyPatch(typeof(BTPostProcess), "OnEnable", MethodType.Normal)]
-        public static class BTPostProcess_OnEnable
-        {
-            public static void Postfix(ref float ___uiBloomIntensity)
-            {
-                if (!(Settings.UIBloom == SettingState.OFF))
-                    return;
-                Logger.LogDebug("Patching UI bloom");
-                ___uiBloomIntensity = 0.0f;
-            }
-        }
-
-        [HarmonyPatch(typeof(MenuCamera), "OnEnable", MethodType.Normal)]
-        public static class MenuCamera_OnEnable
-        {
-            [HarmonyPostfix]
-            public static void Postfix(ref float ___uiBloomIntensity)
-            {
-                if (!(Settings.UIBloom == SettingState.OFF))
-                    return;
-                Logger.LogDebug("Patching menu bloom");
-                ___uiBloomIntensity = 0.0f;
-            }
-        }
-
-        [HarmonyPatch(typeof(DitheringComponent), "active", MethodType.Getter)]
-        public static class DitheringComponent_active
+        [HarmonyPatch(typeof(AmbientOcclusionComponent), "active", MethodType.Getter)]
+        public static class AmbientOcclusionComponent_active
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.Dithering)
-                {
-                    case SettingState.ON:
-                        __result = true;
-                        break;
-                    case SettingState.OFF:
-                        __result = false;
-                        break;
-                    default:
-                        return true;
-                }
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(MotionBlurComponent), "active", MethodType.Getter)]
-        public static class MotionBlurComponent_active
-        {
-            [HarmonyPrefix]
-            public static bool Prefix(ref bool __result)
-            {
-                switch (Settings.MotionBlur)
-                {
-                    case SettingState.ON:
-                        __result = true;
-                        break;
-                    case SettingState.OFF:
-                        __result = false;
-                        break;
-                    default:
-                        return true;
-                }
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(GrainComponent), "active", MethodType.Getter)]
-        public static class GrainComponent_active
-        {
-            [HarmonyPrefix]
-            public static bool Prefix(ref bool __result)
-            {
-                switch (Settings.Grain)
-                {
-                    case SettingState.ON:
-                        __result = true;
-                        break;
-                    case SettingState.OFF:
-                        __result = false;
-                        break;
-                    default:
-                        return true;
-                }
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(VignetteComponent), "active", MethodType.Getter)]
-        public static class VignetteComponent_active
-        {
-            [HarmonyPrefix]
-            public static bool Prefix(ref bool __result)
-            {
-                switch (Settings.Vignette)
+                switch (Settings.AmbientOcclusion)
                 {
                     case SettingState.ON:
                         __result = true;
@@ -242,48 +126,6 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(ScreenSpaceShadowsComponent), "active", MethodType.Getter)]
-        public static class ScreenSpaceShadowsComponent_active
-        {
-            [HarmonyPrefix]
-            public static bool Prefix(ref bool __result)
-            {
-                switch (Settings.Shadows)
-                {
-                    case SettingState.ON:
-                        __result = true;
-                        break;
-                    case SettingState.OFF:
-                        __result = false;
-                        break;
-                    default:
-                        return true;
-                }
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(ChromaticAberrationComponent), "active", MethodType.Getter)]
-        public static class ChromaticAberrationComponent_active
-        {
-            [HarmonyPrefix]
-            public static bool Prefix(ref bool __result)
-            {
-                switch (Settings.ChromaticAberration)
-                {
-                    case SettingState.ON:
-                        __result = true;
-                        break;
-                    case SettingState.OFF:
-                        __result = false;
-                        break;
-                    default:
-                        return true;
-                }
-                return false;
-            }
-        }
-
         [HarmonyPatch(typeof(EyeAdaptationComponent), "active", MethodType.Getter)]
         public static class EyeAdaptationComponent_active
         {
@@ -305,13 +147,13 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(FogComponent), "active", MethodType.Getter)]
-        public static class FogComponent_active
+        [HarmonyPatch(typeof(PostProcessingContext), "isHdr", MethodType.Getter)]
+        public static class PostProcessingContext_isHdr
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.Fog)
+                switch (Settings.HDR)
                 {
                     case SettingState.ON:
                         __result = true;
@@ -326,13 +168,13 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(ColorGradingComponent), "active", MethodType.Getter)]
-        public static class ColorGradingComponent_active
+        [HarmonyPatch(typeof(ScreenSpaceShadowsComponent), "active", MethodType.Getter)]
+        public static class ScreenSpaceShadowsComponent_active
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.ColorGrading)
+                switch (Settings.Shadows)
                 {
                     case SettingState.ON:
                         __result = true;
@@ -347,13 +189,17 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(AmbientOcclusionComponent), "active", MethodType.Getter)]
-        public static class AmbientOcclusionComponent_active
+        #endregion
+
+        #region Anti-Aliasing
+
+        [HarmonyPatch(typeof(FxaaComponent), "active", MethodType.Getter)]
+        public static class FxaaComponent_active
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.AmbientOcclusion)
+                switch (Settings.Fxaa)
                 {
                     case SettingState.ON:
                         __result = true;
@@ -389,6 +235,52 @@ namespace CrystalClear
             }
         }
 
+        #endregion
+
+        #region Post-Processing
+
+        [HarmonyPatch(typeof(ChromaticAberrationComponent), "active", MethodType.Getter)]
+        public static class ChromaticAberrationComponent_active
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(ref bool __result)
+            {
+                switch (Settings.ChromaticAberration)
+                {
+                    case SettingState.ON:
+                        __result = true;
+                        break;
+                    case SettingState.OFF:
+                        __result = false;
+                        break;
+                    default:
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(ColorGradingComponent), "active", MethodType.Getter)]
+        public static class ColorGradingComponent_active
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(ref bool __result)
+            {
+                switch (Settings.ColorGrading)
+                {
+                    case SettingState.ON:
+                        __result = true;
+                        break;
+                    case SettingState.OFF:
+                        __result = false;
+                        break;
+                    default:
+                        return true;
+                }
+                return false;
+            }
+        }
+
         [HarmonyPatch(typeof(DepthOfFieldComponent), "active", MethodType.Getter)]
         public static class DepthOfFieldComponent_active
         {
@@ -410,13 +302,13 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(FxaaComponent), "active", MethodType.Getter)]
-        public static class FxaaComponent_active
+        [HarmonyPatch(typeof(DitheringComponent), "active", MethodType.Getter)]
+        public static class DitheringComponent_active
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.Fxaa)
+                switch (Settings.Dithering)
                 {
                     case SettingState.ON:
                         __result = true;
@@ -431,13 +323,159 @@ namespace CrystalClear
             }
         }
 
-        [HarmonyPatch(typeof(PostProcessingContext), "isHdr", MethodType.Getter)]
-        public static class PostProcessingContext_isHdr
+        [HarmonyPatch(typeof(GrainComponent), "active", MethodType.Getter)]
+        public static class GrainComponent_active
         {
             [HarmonyPrefix]
             public static bool Prefix(ref bool __result)
             {
-                switch (Settings.HDR)
+                switch (Settings.Grain)
+                {
+                    case SettingState.ON:
+                        __result = true;
+                        break;
+                    case SettingState.OFF:
+                        __result = false;
+                        break;
+                    default:
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(MotionBlurComponent), "active", MethodType.Getter)]
+        public static class MotionBlurComponent_active
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(ref bool __result)
+            {
+                switch (Settings.MotionBlur)
+                {
+                    case SettingState.ON:
+                        __result = true;
+                        break;
+                    case SettingState.OFF:
+                        __result = false;
+                        break;
+                    default:
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(VignetteComponent), "active", MethodType.Getter)]
+        public static class VignetteComponent_active
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(ref bool __result)
+            {
+                switch (Settings.Vignette)
+                {
+                    case SettingState.ON:
+                        __result = true;
+                        break;
+                    case SettingState.OFF:
+                        __result = false;
+                        break;
+                    default:
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        #endregion
+
+        #region UI & Combat
+
+        [HarmonyPatch(typeof(TurnEventNotification), "ShowTeamNotification")]
+        public class TurnEventNotification_ShowTeamNotification
+        {
+            public static void Postfix(ref List<Graphic> ___graphicList)
+            {
+                if (!(Settings.TurnBanner == SettingState.OFF))
+                    return;
+                Logger.LogDebug("Patching turn banner...");
+                ___graphicList.Find(x => x.name == "tt_barFill").gameObject.SetActive(false);
+            }
+        }
+
+        [HarmonyPatch(typeof(BTPostProcess), "OnEnable", MethodType.Normal)]
+        public static class BTPostProcess_OnEnable
+        {
+            public static void Postfix(ref float ___uiBloomIntensity)
+            {
+                if (!(Settings.UIBloom == SettingState.OFF))
+                    return;
+                Logger.LogDebug("Patching UI bloom...");
+                ___uiBloomIntensity = 0.0f;
+            }
+        }
+
+        [HarmonyPatch(typeof(MenuCamera), "OnEnable", MethodType.Normal)]
+        public static class MenuCamera_OnEnable
+        {
+            [HarmonyPostfix]
+            public static void Postfix(ref float ___uiBloomIntensity)
+            {
+                if (!(Settings.UIBloom == SettingState.OFF))
+                    return;
+                Logger.LogDebug("Patching menu bloom...");
+                ___uiBloomIntensity = 0.0f;
+            }
+        }
+
+        #endregion
+
+        #region Weather & Environment
+
+        [HarmonyPatch(typeof(WeatherController), "SetWeather")]
+        public static class WeatherController_SetWeather
+        {
+            public static void Postfix(WeatherController __instance)
+            {
+                try
+                {
+                    if (__instance.currentWeatherVFX == null)
+                        return;
+
+                    string[] disabledEffects = [];
+                    var transforms = __instance.currentWeatherVFX.GetComponentsInChildren<Transform>().Where(x => x != null).Where(x => !string.IsNullOrEmpty(x.name));
+                    if (Settings.DustStorms == SettingState.OFF)
+                        DisableComponent("dust");
+                    if (Settings.Mist == SettingState.OFF)
+                        DisableComponent("mist");
+                    if (Settings.Pollen == SettingState.OFF)
+                        DisableComponent("pollen");
+                    if (Settings.Rain == SettingState.OFF)
+                        DisableComponent("rain");
+
+                    void DisableComponent(string name)
+                    {
+                        disabledEffects.Append(name);
+                        foreach (Component transform in transforms)
+                            transform.gameObject.SetActive(false);
+                    }
+
+                    if (disabledEffects.Length > 0)
+                        Logger.LogDebug($"Patched weather effects: {string.Join(", ", disabledEffects)}");
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogException(ex);
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(FogComponent), "active", MethodType.Getter)]
+        public static class FogComponent_active
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(ref bool __result)
+            {
+                switch (Settings.Fog)
                 {
                     case SettingState.ON:
                         __result = true;
