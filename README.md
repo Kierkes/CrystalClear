@@ -1,23 +1,12 @@
-# CrystalClear
-Provides control over the post-processing effects in HBS's BATTLETECH game.
-The default settings remove 2 grainy effects, grain and dithering.  You can turn these back on, and/or toggle other effects.
+# Crystal Clear
 
-True means they are active.  These are case-sensitive but included in the mod.json
+BattleTech mod that provides control over more post-processing effects than the vanilla game allows. It also removes some effects that are generally considered undesirable, such as film grain and scanlines.
 
-I've tested the settings to a decent degree on an NVIDIA GTX 1080 without any problems.  Fog is a weird one to enable, but knock yourself out.
+> [!IMPORTANT]
+> The mod has now been integrated into the [Unofficial Community Update (UCU 3)](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU). If you are using UCU 3, you do not need to install this mod separately.
 
-Grain</br>
-Dithering</br>
-Bloom</br>
-Shadows</br>
-ChromaticAberration</br>
-EyeAdaptation</br>
-Fog</br>
-ColorGrading</br>
-AmbientOcclusion</br>
-Taa</br>
-DepthOfField</br>
-Fxaa</br>
-HDR</br>
-Grunge</br>
-Scanlines</br>
+## Usage
+
+1. Get the [latest release](https://github.com/Kierkes/CrystalClear/releases/latest) and unpack it into your `Battletech\Mods` folder.
+
+This version supports Mod Options, which allows you to configure the mod settings directly in-game. To do so, open the Mod Options menu from the main menu and select "Crystal Clear" from the list of mods.
