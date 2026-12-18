@@ -7,6 +7,6 @@ BattleTech mod that provides control over more post-processing effects than the 
 
 ## Usage
 
-1. Get the [latest release](https://github.com/Kierkes/CrystalClear/releases/latest) and unpack it into your `Battletech\Mods` folder.
+Download the [latest release](https://github.com/Kierkes/CrystalClear/releases/latest) and unpack it into your `BattleTech\Mods` folder.
 
 This version supports Mod Options, which allows you to configure the mod settings directly in-game. To do so, open the Mod Options menu from the main menu and select "Crystal Clear" from the list of mods.
